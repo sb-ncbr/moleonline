@@ -69,7 +69,10 @@ def test_selenomethionine():
 
 @pytest.mark.skipif(not MOLE, reason="set MOLE2 to the mole2 executable")
 def test_upload_same_path_as_production(tmp_path):
-    """3LDC uploaded as a user structure: the original Pores used MEMEMBED and found the same pore as with OPM."""
+    """3LDC uploaded as a user structure: the original Pores used MEMEMBED and found the same pore as with OPM.
+
+    Only close to it: Pores' genetic search (-s 3) places the membrane slightly differently in each run, which moves the
+    bottleneck by 0.001-0.002 Å and the length by 0.01 Å."""
     structure_path = tmp_path / "3ldc.cif"
     shutil.copy(REFERENCE / "3ldc_upload" / "uploaded_3ldc.cif", structure_path)
     structure = read_structure(structure_path)
@@ -80,7 +83,8 @@ def test_upload_same_path_as_production(tmp_path):
     mole_input = write_mole_input(structure_path, working_directory, start, end, 10.0, 0.8, through=False)
     subprocess.run([MOLE, str(mole_input)], check=True, capture_output=True)
 
-    ours = json.loads((working_directory / "json" / "data.json").read_text())["Channels"]["Paths"][0]["Profile"]
-    theirs = json.loads((REFERENCE / "3ldc_upload" / "data_json").read_text())["Channels"]["Paths"][0]["Profile"]
-    assert round(ours[-1]["Distance"], 1) == round(theirs[-1]["Distance"], 1)
-    assert round(min(n["Radius"] for n in ours), 3) == round(min(n["Radius"] for n in theirs), 3)
+    ours = json.loads((working_directory / "json" / "data.json").read_text())["Channels"]["Paths"][0]
+    theirs = json.loads((REFERENCE / "3ldc_upload" / "data_json").read_text())["Channels"]["Paths"][0]
+    assert abs(ours["Profile"][-1]["Distance"] - theirs["Profile"][-1]["Distance"]) < 0.05
+    assert abs(min(n["Radius"] for n in ours["Profile"]) - min(n["Radius"] for n in theirs["Profile"])) < 0.005
+    assert set(ours["Layers"]["ResidueFlow"]) == set(theirs["Layers"]["ResidueFlow"])
