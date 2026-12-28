@@ -20,7 +20,7 @@ RUN git clone https://github.com/psipred/MemEmbed.git . && git checkout d18b9f55
 
 # Python and the package, installed by uv: the API's dependencies, then also the workers'
 FROM docker.io/library/ubuntu:26.04 AS python
-COPY --from=ghcr.io/astral-sh/uv:0.13.5 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.17 /uv /usr/local/bin/uv
 ENV UV_PYTHON_INSTALL_DIR=/opt/python
 WORKDIR /app
 COPY pyproject.toml uv.lock .python-version ./
