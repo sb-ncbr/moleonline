@@ -41,4 +41,47 @@ describe('mmCIF tunnels', () => {
         const loaded = Object.values(data!.Channels).flat() as any[];
         expect(loaded[0].Layers.LayersInfo[0].Residues).toEqual(['ILE 72 L', 'TRP 136 L Backbone']);
     });
+
+    it.each([
+        ['AlphaFold Server', 'auth_seq_id'], // no auth_comp_id
+        ['PyMOL', 'label_seq_id'], // nor auth_seq_id
+    ])('are read back from a structure without author columns: %s', async (_, seqId) => {
+        const cif = `data_test
+loop_
+_atom_site.group_PDB
+_atom_site.id
+_atom_site.label_comp_id
+_atom_site.auth_asym_id
+_atom_site.${seqId}
+ATOM 1 ILE L 72
+ATOM 2 TRP L 136
+` + JSON2CIF('tunnels', JSON.stringify({ Channels: { Tunnels_MOLE: [tunnel] }, Annotations: [] }));
+        vi.stubGlobal('fetch', async () => new Response(cif));
+        const data = await loadCifTunnels('/structure.cif');
+        const loaded = Object.values(data!.Channels).flat() as any[];
+        expect(loaded[0].Layers.LayersInfo[0].Residues).toEqual(['ILE 72 L', 'TRP 136 L Backbone']);
+    });
+
+    it.each([
+        ['PyMOL', 'label_', '?'],
+        ['all author columns, some entities unknown', 'auth_', '1'],
+    ])('are read back from a structure with unnamed author chains: %s', async (_, prefix, entity) => {
+        const cif = `data_test
+loop_
+_atom_site.group_PDB
+_atom_site.id
+_atom_site.${prefix}comp_id
+_atom_site.label_asym_id
+_atom_site.label_entity_id
+_atom_site.auth_asym_id
+_atom_site.${prefix}seq_id
+ATOM 1 ILE L ${entity} . 72
+ATOM 2 TRP L ${entity} . 136
+ATOM 3 VAL H ? . 72
+` + JSON2CIF('tunnels', JSON.stringify({ Channels: { Tunnels_MOLE: [tunnel] }, Annotations: [] }));
+        vi.stubGlobal('fetch', async () => new Response(cif));
+        const data = await loadCifTunnels('/structure.cif');
+        const loaded = Object.values(data!.Channels).flat() as any[];
+        expect(loaded[0].Layers.LayersInfo[0].Residues).toEqual(['ILE 72 L', 'TRP 136 L Backbone']);
+    });
 });
