@@ -70,10 +70,13 @@ function parseAnnotations(category: any): ChannelAnnotation[] {
 
 function parseAtomSite(category: any): Map<string, { name: string, seq_id: string, chain: string }> {
     const rowCount = category.atom_site.rowCount;
-    const names = category.atom_site.getField("auth_comp_id");
-    const seqIds = category.atom_site.getField("auth_seq_id");
+    // the auth_ columns are optional (AlphaFold Server and PyMOL leave some out): MOLE and Mol* then read the label_ one
+    const field = (name: string) => category.atom_site.getField(`auth_${name}`) ?? category.atom_site.getField(`label_${name}`);
+    const names = field("comp_id");
+    const seqIds = field("seq_id");
     // the tunnels dictionary links _sb_ncbr_channel_residue.chain_id to _atom_site.auth_asym_id
-    const chains = category.atom_site.getField("auth_asym_id");
+    const chains = field("asym_id");
+    const labelChains = category.atom_site.getField("label_asym_id");
 
     let residues: Map<string, { name: string, seq_id: string, chain: string }> = new Map();
     for (let i = 0; i < rowCount; i++) {
@@ -84,6 +87,9 @@ function parseAtomSite(category: any): Map<string, { name: string, seq_id: strin
         }
         const key = `${chains.str(i)}|${seqIds.str(i)}`;
         residues.set(key, residue);
+        // PyMOL writes a blank chain as ".": MOLE then takes the label_ one
+        const labelKey = `${labelChains?.str(i)}|${seqIds.str(i)}`;
+        if (!residue.chain && !residues.has(labelKey)) residues.set(labelKey, residue);
     }
     return residues;
 }
