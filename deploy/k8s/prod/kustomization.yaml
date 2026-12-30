@@ -9,11 +9,11 @@ resources:
 # a release: the images of one commit on main, not latest
 images:
   - name: ghcr.io/sb-ncbr/moleonline-api
-    newTag: 5262babb51ee13e4c9677173a9db9a7d5aa755ae
+    newTag: c339e055b6267b4a4149dd0898810176190f8ea2
   - name: ghcr.io/sb-ncbr/moleonline-worker
-    newTag: 5262babb51ee13e4c9677173a9db9a7d5aa755ae
+    newTag: c339e055b6267b4a4149dd0898810176190f8ea2
   - name: ghcr.io/sb-ncbr/moleonline-web
-    newTag: 5262babb51ee13e4c9677173a9db9a7d5aa755ae
+    newTag: c339e055b6267b4a4149dd0898810176190f8ea2
 replicas:
   - name: moleonline-worker  # MAX_RUNNING_PROGRAMMATIC (the patch below) is about half of them
     count: 4
